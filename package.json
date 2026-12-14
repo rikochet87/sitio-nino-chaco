@@ -1,15 +1,18 @@
 {
   "name": "sitio-nino-chaco",
   "version": "0.1.0",
-  "description": "Sitio 3D interactivo: El Niño, el río Paraná y las inundaciones del Gran Resistencia",
+  "description": "Sitio 3D interactivo: El Ni\u00f1o, el r\u00edo Paran\u00e1 y las inundaciones del Gran Resistencia",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "datos": "node scripts/preparar-datos.mjs"
+    "datos": "node scripts/preparar-datos.mjs",
+    "autonomo": "node scripts/preparar-autonomo.mjs"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
+    "pngjs": "^7.0.0",
+    "proj4": "^2.23.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"
   },

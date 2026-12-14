@@ -36,17 +36,20 @@ export const cargarOni = () => json<Oni>('oni.json')
 export const cargarIndice = () => json<Indice>('inundaciones/indice.json')
 export const cargarCapa = (id: string) => json<{ id: string; coordinates: number[][][][] }>(`inundaciones/${id}.json`)
 
-/** La grilla de cotas viene en gzip; según el servidor llega comprimida o ya descomprimida */
+/** La grilla de cotas viene como PNG: cada celda es un Int16 en cm, rojo el byte alto y verde el bajo */
 export async function cargarTerreno(): Promise<{ meta: TerrenoMeta; cm: Int16Array }> {
   const meta = await json<TerrenoMeta>('inundaciones/terreno-apa.json')
-  const buf = await (await fetch(BASE + 'inundaciones/' + meta.archivo)).arrayBuffer()
-  let bytes = new Uint8Array(buf)
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-    bytes = new Uint8Array(await new Response(s).arrayBuffer())
-  }
-  const cm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2)
-  if (cm.length !== meta.cols * meta.filas) throw new Error('la grilla del terreno no coincide con su índice')
+  const blob = await (await fetch(BASE + 'inundaciones/' + meta.archivo)).blob()
+  // Sin conversión de color ni alfa premultiplicado: los bytes tienen que llegar intactos
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+  const c = document.createElement('canvas')
+  c.width = bmp.width; c.height = bmp.height
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(bmp, 0, 0)
+  const px = ctx.getImageData(0, 0, c.width, c.height).data
+  if (c.width !== meta.cols || c.height !== meta.filas) throw new Error('la grilla del terreno no coincide con su índice')
+  const cm = new Int16Array(meta.cols * meta.filas)
+  for (let i = 0; i < cm.length; i++) cm[i] = (px[i * 4] << 8) | px[i * 4 + 1]
   return { meta, cm }
 }
 

@@ -6,6 +6,8 @@
 // parcelario, relevamientos ni Supabase.
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { PNG } from 'pngjs'
 
 const origen = resolve(process.argv[2] ?? '../sig-vial-chaco')
 const pub = join(origen, 'admin/public')
@@ -32,6 +34,19 @@ writeFileSync(join(destino, 'oni.json'), JSON.stringify({
 
 // ── Inundaciones del Gran Resistencia ──
 const inu = join(pub, 'geo/inundaciones')
-for (const f of readdirSync(inu)) copyFileSync(join(inu, f), join(destino, 'inundaciones', f))
+for (const f of readdirSync(inu)) {
+  if (f.startsWith('terreno-apa')) continue
+  copyFileSync(join(inu, f), join(destino, 'inundaciones', f))
+}
+
+// La grilla de cotas (Int16 en cm, gzip) va como PNG: rojo el byte alto, verde el bajo.
+// Así la sirve cualquier hosting, también los que no aceptan .gz
+const meta = JSON.parse(readFileSync(join(inu, 'terreno-apa.json'), 'utf8'))
+const raw = gunzipSync(readFileSync(join(inu, meta.archivo)))
+const cm = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2)
+const png = new PNG({ width: meta.cols, height: meta.filas })
+cm.forEach((v, i) => { const u = v & 0xffff; png.data[i * 4] = u >> 8; png.data[i * 4 + 1] = u & 0xff; png.data[i * 4 + 2] = 0; png.data[i * 4 + 3] = 255 })
+writeFileSync(join(destino, 'inundaciones/terreno-apa.png'), PNG.sync.write(png))
+writeFileSync(join(destino, 'inundaciones/terreno-apa.json'), JSON.stringify({ ...meta, archivo: 'terreno-apa.png', formato: 'PNG: cota en cm como Int16, rojo = byte alto, verde = byte bajo; filas de norte a sur' }, null, 1))
 
 console.log(`río: ${rio.desde} a ${rio.hasta} (${rio.cm.length} días); ONI: ${oni.length} trimestres; inundaciones: ${readdirSync(inu).length} archivos`)

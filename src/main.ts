@@ -11,6 +11,18 @@ import { lineaDeTiempo } from './linea-tiempo'
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T
 
 // ── Mapa ──────────────────────────────────────────────────────────────
+// El relieve y la imagen Sentinel-2 vienen con el sitio (scripts/preparar-autonomo.mjs):
+// así anda también donde no se puede pedir nada a otros servidores. La imagen de
+// Esri queda abajo, para cuando sí se puede.
+const BASE = import.meta.env.BASE_URL
+const REGION: [[number, number], [number, number]] = [[-59.35, -27.8], [-58.55, -27.1]]
+const ESQUINAS_IMAGEN: [[number, number], [number, number], [number, number], [number, number]] =
+  [[-59.119978, -27.295177], [-58.775165, -27.299981], [-58.780054, -27.6048], [-59.125815, -27.599933]]
+const relieve = {
+  type: 'raster-dem' as const, tileSize: 256, minzoom: 8, maxzoom: 12, encoding: 'terrarium' as const,
+  bounds: [REGION[0][0], REGION[0][1], REGION[1][0], REGION[1][1]] as [number, number, number, number],
+  tiles: [new URL(BASE + 'relieve/{z}/{x}/{y}.png', location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}')],
+}
 const map = new maplibregl.Map({
   container: 'mapa',
   center: [-58.95, -27.47],
@@ -18,6 +30,8 @@ const map = new maplibregl.Map({
   pitch: 60,
   bearing: -25,
   maxPitch: 80,
+  maxBounds: [[-59.6, -28.0], [-58.3, -26.9]],
+  minZoom: 9,
   attributionControl: { compact: true },
   style: {
     version: 8,
@@ -27,20 +41,15 @@ const map = new maplibregl.Map({
         tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
         attribution: 'Imagen © Esri, Maxar, Earthstar Geographics',
       },
-      relieve: {
-        type: 'raster-dem', tileSize: 256, maxzoom: 14, encoding: 'terrarium',
-        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-        attribution: 'Relieve: Mapzen Terrain Tiles',
-      },
+      relieve: { ...relieve, attribution: 'Relieve: Mapzen Terrain Tiles (SRTM)' },
       // El sombreado lee los mismos mosaicos desde otra fuente: compartirla con el terreno 3D lo dibuja peor
-      sombra: {
-        type: 'raster-dem', tileSize: 256, maxzoom: 14, encoding: 'terrarium',
-        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-      },
+      sombra: relieve,
+      imagen: { type: 'image', url: BASE + 'datos/imagen-2023-11-12.jpg', coordinates: ESQUINAS_IMAGEN },
     },
     layers: [
       { id: 'fondo', type: 'background', paint: { 'background-color': '#1b2530' } },
       { id: 'satelite', type: 'raster', source: 'satelite', paint: { 'raster-saturation': -0.35, 'raster-brightness-max': 0.85 } },
+      { id: 'imagen', type: 'raster', source: 'imagen', paint: { 'raster-opacity': 0.9, 'raster-saturation': -0.45, 'raster-fade-duration': 0 } },
       { id: 'sombreado', type: 'hillshade', source: 'sombra', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#0b1016' } },
     ],
     terrain: { source: 'relieve', exaggeration: 10 },
@@ -81,8 +90,8 @@ cargarTerreno().then(({ meta, cm }) => {
 map.addLayer({ id: 'urbano-1984', type: 'line', source: 'urbano-1984', paint: { 'line-color': '#f5d76e', 'line-width': 1.2 } })
 map.addLayer({ id: 'urbano-hoy', type: 'fill', source: 'urbano-hoy', paint: { 'fill-color': '#f0f0f0', 'fill-opacity': 0.28 } })
 map.addLayer({ id: 'moja', type: 'fill', source: 'moja', paint: { 'fill-color': '#38d6c4', 'fill-opacity': 0.45 } })
-map.addLayer({ id: 'mancha', type: 'fill', source: 'mancha', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.6 } })
-map.addLayer({ id: 'mancha-borde', type: 'line', source: 'mancha', paint: { 'line-color': ['get', 'color'], 'line-width': 0.8 } })
+map.addLayer({ id: 'mancha', type: 'fill', source: 'mancha', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.55 } })
+map.addLayer({ id: 'mancha-borde', type: 'line', source: 'mancha', paint: { 'line-color': '#ffffff', 'line-width': 0.6 } })
 map.addLayer({ id: 'defensa', type: 'line', source: 'defensa', paint: { 'line-color': '#e4572e', 'line-width': ['match', ['get', 'tipo'], 'defensa', 3, 1.6] } })
 
 function lineas(ix: Indice): GeoJSON.FeatureCollection {
@@ -96,7 +105,7 @@ function lineas(ix: Indice): GeoJSON.FeatureCollection {
 }
 
 /** Agua vista por satélite: un color propio para no confundirla con la cuenta de cotas */
-const MANCHA = '#ff4fa3'
+const MANCHA = '#22e4ff'
 const cache = new Map<string, GeoJSON.Feature>()
 async function feature(id: string, color = '#3aa0ff'): Promise<GeoJSON.Feature> {
   let f = cache.get(id)

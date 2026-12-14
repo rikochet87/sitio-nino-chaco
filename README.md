@@ -38,6 +38,18 @@ npm run datos -- ../sig-vial-chaco
 | Relieve 3D | Mapzen Terrain Tiles (AWS), sin clave |
 | Imagen de fondo | Esri World Imagery |
 
+El relieve (mosaicos terrarium de la zona, z8 a z12) y la imagen Sentinel-2 de
+fondo van con el sitio, para que ande sin pedir nada a otros servidores:
+
+```bash
+npm run autonomo -- ../sig-vial-chaco
+# y la imagen a JPEG, por ejemplo con Python/Pillow:
+# Image.open('.../s2_color_2023-11-12.png').convert('RGB').save('public/datos/imagen-2023-11-12.jpg', quality=82)
+```
+
+La grilla de cotas de la APA se guarda como PNG (rojo, byte alto; verde, byte
+bajo) porque hay hostings que no sirven `.gz`.
+
 Para actualizar el ONI, reemplazar `datos-fuente/oni-cpc.csv` con la columna
 ANOM de oni.ascii.txt en centésimas, separada por comas, desde DJF 1950.
 
@@ -48,6 +60,8 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # tsc + build en dist/
 ```
+
+Publicado como página de Claude (privada hasta que se comparta). Para otro hosting: `BASE=./ npm run build` y subir `dist/`.
 
 Stack: Vite, TypeScript y MapLibre GL JS. Es un sitio estático: se publica en
 Vercel, Netlify o GitHub Pages (con `BASE=/sitio-nino-chaco/ npm run build`).

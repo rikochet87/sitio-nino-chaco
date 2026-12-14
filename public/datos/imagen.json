@@ -1,0 +1,26 @@
+{
+ "titulo": "Sentinel-2, 12/11/2023, falso color (SWIR, infrarrojo cercano, rojo)",
+ "nota": "El agua se ve azul oscura o negra; la vegetación, verde. Con el río en 6,94 m, dos días después del pico de 7,05 m.",
+ "fuente": "ESA Copernicus Sentinel-2 L2A vía Microsoft Planetary Computer, procesada en sig-vial-chaco",
+ "archivo": "imagen-2023-11-12.jpg",
+ "ancho": 1138,
+ "alto": 1126,
+ "esquinas": [
+  [
+   -59.119978,
+   -27.295177
+  ],
+  [
+   -58.775165,
+   -27.299981
+  ],
+  [
+   -58.780054,
+   -27.6048
+  ],
+  [
+   -59.125815,
+   -27.599933
+  ]
+ ]
+}
