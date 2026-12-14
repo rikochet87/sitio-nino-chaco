@@ -1,0 +1,141 @@
+{
+ "titulo": "Cotas del terreno, relevamiento de la APA",
+ "fuente": "Plano de cotas de la APA del Área Metropolitana del Gran Resistencia (texto NUNCOTAS), pasado a shapefile. Recibido el 20/10/2026.",
+ "anio": null,
+ "cero": "IGN",
+ "ceroNota": "Cero IGN, confirmado el 20/10/2026.",
+ "archivo": "terreno-apa.i16.gz",
+ "formato": "Int16 en cm, filas de norte a sur, columnas de oeste a este, gzip",
+ "sinDato": -32768,
+ "oeste": -59.0757806,
+ "norte": -27.3641304,
+ "dLng": 0.000253103,
+ "dLat": 0.000224578,
+ "cols": 695,
+ "filas": 930,
+ "celdaM": 25,
+ "alcanceM": 250,
+ "celdasConDato": 308223,
+ "areaKm2": 192.64,
+ "cotaMin": 40.71,
+ "cotaMax": 57.07,
+ "puntos": {
+  "enElPlano": 17635,
+  "usados": 16541,
+  "juntados": 1083,
+  "repetidosConCotaDistinta": 15,
+  "rechazados": [
+   {
+    "texto": "5133",
+    "motivo": "no es una cota",
+    "este": 5595924,
+    "norte": 6970884
+   },
+   {
+    "texto": "84",
+    "motivo": "no es una cota",
+    "este": 5596227,
+    "norte": 6972379
+   },
+   {
+    "texto": "5021",
+    "motivo": "no es una cota",
+    "este": 5599729,
+    "norte": 6969503
+   },
+   {
+    "texto": "99.99",
+    "motivo": "no es una cota",
+    "este": 5599101,
+    "norte": 6960529
+   },
+   {
+    "texto": "796",
+    "motivo": "no es una cota",
+    "este": 5596792,
+    "norte": 6971023
+   },
+   {
+    "texto": "99.39",
+    "motivo": "no es una cota",
+    "este": 5600282,
+    "norte": 6968713
+   },
+   {
+    "texto": "17.68",
+    "motivo": "fuera de 35–60 m",
+    "este": 5599787,
+    "norte": 6967168
+   },
+   {
+    "texto": "308.12",
+    "motivo": "no es una cota",
+    "este": 5599328,
+    "norte": 6973160
+   },
+   {
+    "texto": "19.23",
+    "motivo": "fuera de 35–60 m",
+    "este": 5600710,
+    "norte": 6960347
+   },
+   {
+    "texto": "19.63",
+    "motivo": "fuera de 35–60 m",
+    "este": 5598620,
+    "norte": 6961983
+   },
+   {
+    "texto": "19.10",
+    "motivo": "fuera de 35–60 m",
+    "este": 5599512,
+    "norte": 6960705
+   }
+  ]
+ },
+ "validacion": {
+  "metodo": "IDW con los 8 más cercanos, potencia 2, sacando de a un décimo de los puntos",
+  "puntos": 16541,
+  "errorMedioM": 0.278,
+  "medianaM": 0.124,
+  "p90M": 0.73,
+  "sesgoM": 0.011,
+  "porDistancia": [
+   {
+    "desdeM": 0,
+    "hastaM": 40,
+    "puntos": 4064,
+    "errorMedioM": 0.419,
+    "p90M": 1.06
+   },
+   {
+    "desdeM": 40,
+    "hastaM": 80,
+    "puntos": 7751,
+    "errorMedioM": 0.252,
+    "p90M": 0.64
+   },
+   {
+    "desdeM": 80,
+    "hastaM": 150,
+    "puntos": 4518,
+    "errorMedioM": 0.201,
+    "p90M": 0.47
+   },
+   {
+    "desdeM": 150,
+    "hastaM": 250,
+    "puntos": 160,
+    "errorMedioM": 0.161,
+    "p90M": 0.36
+   },
+   {
+    "desdeM": 250,
+    "hastaM": 1000,
+    "puntos": 48,
+    "errorMedioM": 0.31,
+    "p90M": 0.8
+   }
+  ]
+ }
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Niño y el río · Chaco</title>
+  <meta name="description" content="El río Paraná, las inundaciones del Gran Resistencia y El Niño, en 3D y con datos oficiales." />
+</head>
+<body>
+  <div id="mapa" aria-label="Mapa 3D del Gran Resistencia"></div>
+
+  <aside id="panel">
+    <header>
+      <h1>El Niño y el río</h1>
+      <p class="bajada">120 años del Paraná en el Gran Resistencia, con datos del INA, la NOAA y la APA.</p>
+      <nav id="pestanas" role="tablist">
+        <button role="tab" data-p="nino" aria-selected="true">El Niño</button>
+        <button role="tab" data-p="ciudad">La ciudad en 3D</button>
+        <button role="tab" data-p="lluvia">Río o lluvia</button>
+        <button role="tab" data-p="hoy">Hoy</button>
+        <button role="tab" data-p="fuentes">Fuentes</button>
+      </nav>
+    </header>
+
+    <section id="p-nino" class="pagina">
+      <p>Cada barra de abajo es el pico del río en un año, de septiembre a agosto. El color dice en qué fase estaba El Niño en los nueve meses previos.</p>
+      <div id="resumen-nino" class="destacado"></div>
+      <ul id="leyenda-fases" class="leyenda"></ul>
+      <div id="anio-elegido"><p class="tenue">Tocá una barra para ver ese año.</p></div>
+    </section>
+
+    <section id="p-ciudad" class="pagina" hidden>
+      <label class="control">
+        <span>Altura del río en Barranqueras: <strong id="altura-txt"></strong></span>
+        <input id="altura" type="range" min="2" max="10" step="0.05" value="6.5" />
+      </label>
+      <p id="altura-info" class="tenue"></p>
+      <ul class="leyenda">
+        <li><i style="background:#1c64eb"></i>Terreno debajo del nivel del río</li>
+        <li><i style="background:#ffaa3c"></i>Debajo del nivel, pero protegido por la defensa</li>
+        <li><i style="background:#e4572e"></i>Defensa del Gran Resistencia y terraplenes</li>
+      </ul>
+      <p class="aviso">Es una cuenta de cotas: muestra qué terreno queda más bajo que el río, no por dónde entra el agua ni cuánto tarda. No es un mapa de riesgo; la zonificación oficial es de la APA.</p>
+      <fieldset>
+        <legend>Capas</legend>
+        <label><input type="checkbox" id="c-cotas" checked /> Terreno bajo el nivel del río (cotas APA)</label>
+        <label><input type="checkbox" id="c-moja" /> Dónde se vio agua con el río a esa altura (Landsat 1984–2023)</label>
+        <label><input type="checkbox" id="c-defensa" checked /> Defensa y terraplenes</label>
+        <label><input type="checkbox" id="c-urbano-1984" /> Ciudad construida en 1984–1989</label>
+        <label><input type="checkbox" id="c-urbano-hoy" /> Ciudad construida en 2020–2025</label>
+      </fieldset>
+      <label class="control">
+        <span>Relieve exagerado: <strong id="exag-txt"></strong></span>
+        <input id="exag" type="range" min="1" max="30" step="1" value="10" />
+      </label>
+    </section>
+
+    <section id="p-lluvia" class="pagina" hidden>
+      <p>En el Gran Resistencia hay dos inundaciones distintas, y caen en lugares distintos.</p>
+      <div class="botones">
+        <button data-mancha="obs-1983-06-20">Río: junio de 1983</button>
+        <button data-mancha="lluvia-2019-01-22">Lluvia: enero de 2019</button>
+      </div>
+      <div id="mancha-info"></div>
+    </section>
+
+    <section id="p-hoy" class="pagina" hidden>
+      <div id="hoy"></div>
+    </section>
+
+    <section id="p-fuentes" class="pagina" hidden>
+      <ul class="fuentes">
+        <li><strong>Altura del Paraná en Barranqueras</strong>: Alerta Hidrológico, Instituto Nacional del Agua (INA). Diaria desde 1906.</li>
+        <li><strong>Índice Oceánico de El Niño (ONI)</strong>: NOAA, Climate Prediction Center. Desde 1950.</li>
+        <li><strong>Manchas de agua</strong>: Landsat (USGS/NASA) y Sentinel-2 (ESA), procesadas en el proyecto SIG Vial Chaco.</li>
+        <li><strong>Cotas del terreno</strong>: plano de cotas del Área Metropolitana del Gran Resistencia, Administración Provincial del Agua (APA). Cero IGN.</li>
+        <li><strong>Defensa del Gran Resistencia</strong>: traza aportada al proyecto SIG Vial Chaco.</li>
+        <li><strong>Relieve 3D</strong>: Terrain Tiles de Mapzen en AWS (SRTM y otras fuentes).</li>
+        <li><strong>Imagen de fondo</strong>: Esri World Imagery.</li>
+      </ul>
+      <p class="tenue">Las manchas son observación: dónde había agua el día que pasó el satélite. Las nubes y el tamaño del píxel hacen que sean un piso, no un techo.</p>
+    </section>
+  </aside>
+
+  <footer id="tiempo">
+    <div id="grafico"></div>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
