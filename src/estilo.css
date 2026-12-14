@@ -65,3 +65,13 @@ legend { color: var(--tenue); font-size: 13px; padding: 0 4px; }
   #mapa { inset: 0 0 calc(var(--tiempo-alto) + 45vh) 0; }
   #panel { top: auto; width: 100%; height: 45vh; bottom: var(--tiempo-alto); border-right: 0; border-top: 1px solid var(--borde); }
 }
+
+.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.cifras div { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
+.cifras strong { display: block; font-size: 21px; line-height: 1.15; }
+.cifras span { color: var(--tenue); font-size: 13px; }
+.cifras p { grid-column: 1 / -1; margin: 2px 0 0; }
+.chico { margin-top: 6px; background: transparent; color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+details { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+summary { cursor: pointer; font-size: 14px; }
+#escenarios button { font-size: 13px; }

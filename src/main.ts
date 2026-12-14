@@ -2,10 +2,10 @@ import maplibregl, { type CanvasSource, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './estilo.css'
 import {
-  BARRANQUERAS, FASES, cargarCapa, cargarIndice, cargarOni, cargarRio, cargarTerreno, fase, fechaLarga,
+  BARRANQUERAS, FASES, cargarCapa, cargarIndice, cargarOni, cargarRio, fase, fechaLarga,
   maximosAnuales, num, oniDelMes, type Anio, type Capa, type Indice,
 } from './datos'
-import { crearAgua, type Agua } from './agua'
+import { ESCENARIOS, PROFUNDIDAD, RIESGO, cargarSimulacion, type Simulacion } from './simulacion'
 import { lineaDeTiempo } from './linea-tiempo'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T
@@ -56,6 +56,7 @@ const map = new maplibregl.Map({
     sky: { 'sky-color': '#0f1a26', 'horizon-color': '#3a5068', 'fog-color': '#1b2530', 'sky-horizon-blend': 0.6 },
   },
 })
+;(window as unknown as { mapa: maplibregl.Map }).mapa = map // para depurar desde la consola
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
 map.addControl(new maplibregl.TerrainControl({ source: 'relieve', exaggeration: 10 }), 'top-right')
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right')
@@ -70,29 +71,26 @@ const anios = maximosAnuales(rio, oni)
 const capas = new Map(indice.capas.map(c => [c.id, c]))
 await listo
 
-// Capas fijas: agua por cotas, manchas, defensa, ciudad
+// Capas fijas: simulación, manchas, defensa, ciudad, escuelas
 map.addSource('mancha', { type: 'geojson', data: vacio })
-map.addSource('moja', { type: 'geojson', data: vacio })
-map.addSource('urbano-1984', { type: 'geojson', data: vacio })
 map.addSource('urbano-hoy', { type: 'geojson', data: vacio })
 map.addSource('defensa', { type: 'geojson', data: lineas(indice) })
+map.addSource('escuelas', { type: 'geojson', data: vacio })
 
-let agua: Agua | null = null
-cargarTerreno().then(({ meta, cm }) => {
-  agua = crearAgua(meta, cm, indice.recintos[0]?.anillo ?? null)
-  agua.dibujar(alturaActual())
-  map.addSource('cotas', { type: 'canvas', canvas: agua.canvas, coordinates: agua.esquinas, animate: false })
-  map.addLayer({ id: 'cotas', type: 'raster', source: 'cotas', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest' } }, 'moja')
-  actualizarAltura()
-  capasDePestana()
-}).catch(e => { $('#altura-info').textContent = 'No se pudo cargar el terreno: ' + e.message })
-
-map.addLayer({ id: 'urbano-1984', type: 'line', source: 'urbano-1984', paint: { 'line-color': '#f5d76e', 'line-width': 1.2 } })
 map.addLayer({ id: 'urbano-hoy', type: 'fill', source: 'urbano-hoy', paint: { 'fill-color': '#f0f0f0', 'fill-opacity': 0.28 } })
-map.addLayer({ id: 'moja', type: 'fill', source: 'moja', paint: { 'fill-color': '#38d6c4', 'fill-opacity': 0.45 } })
 map.addLayer({ id: 'mancha', type: 'fill', source: 'mancha', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.55 } })
 map.addLayer({ id: 'mancha-borde', type: 'line', source: 'mancha', paint: { 'line-color': '#ffffff', 'line-width': 0.6 } })
 map.addLayer({ id: 'defensa', type: 'line', source: 'defensa', paint: { 'line-color': '#e4572e', 'line-width': ['match', ['get', 'tipo'], 'defensa', 3, 1.6] } })
+map.addLayer({
+  id: 'escuelas', type: 'circle', source: 'escuelas',
+  paint: {
+    'circle-radius': ['case', ['get', 'mojada'], 5, 2.5],
+    'circle-color': ['case', ['get', 'mojada'], '#ff3b30', '#ffffff'],
+    'circle-stroke-color': '#111', 'circle-stroke-width': 0.8,
+  },
+})
+map.addSource('brechas', { type: 'geojson', data: vacio })
+map.addLayer({ id: 'brechas', type: 'circle', source: 'brechas', paint: { 'circle-radius': 9, 'circle-color': '#ffd23f', 'circle-stroke-color': '#111', 'circle-stroke-width': 2 } })
 
 function lineas(ix: Indice): GeoJSON.FeatureCollection {
   return {
@@ -138,12 +136,15 @@ const visible = (id: string, si: boolean) => map.getLayer(id) && map.setLayoutPr
 /** Cada pestaña muestra lo suyo: la cuenta de cotas en «La ciudad», las manchas observadas en las demás */
 function capasDePestana() {
   const p = pestanas.find(b => b.getAttribute('aria-selected') === 'true')?.dataset.p
-  const ciudad = p === 'ciudad'
-  const marcado = (id: string) => ($('#' + id) as HTMLInputElement).checked
-  visible('cotas', ciudad && marcado('c-cotas'))
-  visible('moja', ciudad)
-  visible('mancha', !ciudad)
-  visible('mancha-borde', !ciudad)
+  const riesgo = p === 'riesgo'
+  const v = (document.querySelector('input[name=vista]:checked') as HTMLInputElement).value
+  visible('sim-prof', riesgo && v === 'profundidad')
+  visible('sim-riesgo', riesgo && v === 'riesgo')
+  visible('escuelas', riesgo && ($('#c-escuelas') as HTMLInputElement).checked)
+  visible('brechas', riesgo)
+  const comparando = riesgo && ($('#validacion') as HTMLDetailsElement).open
+  visible('mancha', !riesgo || comparando)
+  visible('mancha-borde', !riesgo || comparando)
 }
 function abrir(p: string) {
   pestanas.forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === p)))
@@ -172,58 +173,137 @@ const linea = lineaDeTiempo($('#grafico'), anios, async a => {
     <p><i class="punto" style="background:${f.color}"></i>${a.oni == null ? 'Sin dato de El Niño (el ONI empieza en 1950).' : `ONI de ${num(a.oni, 1)} en los nueve meses previos: ${f.nombre.split(' (')[0].toLowerCase()}.`}</p>
     ${delAnio.length ? `<p>Imágenes satelitales de ese año:</p><div class="botones">${delAnio.map(c => `<button data-ver="${c.id}">${c.titulo}</button>`).join('')}</div>` : '<p class="tenue">No hay imagen satelital procesada de este año.</p>'}
     <div id="ficha-anio"></div>`
-  ;($('#altura') as HTMLInputElement).value = String(Math.min(10, Math.max(2, a.maxM)))
-  actualizarAltura()
   document.querySelectorAll<HTMLButtonElement>('[data-ver]').forEach(b => b.addEventListener('click', async () => {
     const c = capas.get(b.dataset.ver!)!
     await mostrarMancha([c.id])
     $('#ficha-anio').innerHTML = describir(c, MANCHA)
-    if (c.alturaM) { ($('#altura') as HTMLInputElement).value = String(c.alturaM); actualizarAltura() }
   }))
   const primera = document.querySelector<HTMLButtonElement>('[data-ver]')
   if (primera) primera.click(); else fuente('mancha').setData(vacio)
 })
 const anioHidro = (f: string) => (+f.slice(5, 7) >= 9 ? +f.slice(0, 4) + 1 : +f.slice(0, 4))
 
-// ── La ciudad en 3D ──────────────────────────────────────────────────
-// La fuente canvas no se vuelve a subir sola con animate: false; se la anima un cuadro
-function refrescarCotas() {
-  const src = map.getSource('cotas') as CanvasSource | undefined
+// ── Riesgo: simulación ───────────────────────────────────────────────
+// Una fuente canvas no se vuelve a subir sola con animate: false; se la anima un cuadro
+function refrescar(id: string) {
+  const src = map.getSource(id) as CanvasSource | undefined
   if (!src) return
   src.play()
   requestAnimationFrame(() => requestAnimationFrame(() => src.pause()))
 }
-const alturaActual = () => +($('#altura') as HTMLInputElement).value
-function actualizarAltura() {
+const altura = $('#altura') as HTMLInputElement
+const alturaActual = () => +altura.value
+const vista = () => (document.querySelector('input[name=vista]:checked') as HTMLInputElement).value
+let sim: Simulacion | null = null
+
+$('#escenarios').innerHTML = ESCENARIOS.map(e => `<button data-esc="${e.id}">${e.nombre} · ${num(e.alturaM)} m</button>`).join('')
+document.querySelectorAll<HTMLButtonElement>('[data-esc]').forEach(b => b.addEventListener('click', () => {
+  const e = ESCENARIOS.find(x => x.id === b.dataset.esc)!
+  altura.value = String(e.alturaM)
+  simular()
+}))
+
+function leyenda() {
+  const clases = vista() === 'riesgo' ? RIESGO : PROFUNDIDAD
+  $('#leyenda-sim').innerHTML = clases.map(c => `<li><i style="background:rgb(${c.rgb.join(',')})"></i>${c.nombre}</li>`).join('') +
+    (vista() === 'riesgo' ? '<li class="tenue">Por hectárea, sólo donde vive gente: profundidad del agua más personas alcanzadas (GHSL 2025).</li>' : '')
+}
+
+function simular() {
   const h = alturaActual()
   $('#altura-txt').textContent = `${num(h)} m`
-  const cota = BARRANQUERAS.ceroIgn + h
-  let txt = `Cota ${num(cota)} m (IGN).`
-  if (agua) {
-    const r = agua.dibujar(h)
-    refrescarCotas()
-    txt += ` En lo relevado por la APA quedan ${num(r.bajoKm2, 1)} km² debajo de ese nivel fuera de la defensa y ${num(r.protegidoKm2, 1)} km² adentro, protegidos.`
-  }
-  if (h >= BARRANQUERAS.evacuacion) txt += ' Está sobre la cota de evacuación (6,50 m).'
-  else if (h >= BARRANQUERAS.alerta) txt += ' Está sobre la cota de alerta (6 m).'
-  $('#altura-info').textContent = txt
-  actualizarMoja()
-}
-async function actualizarMoja() {
-  const on = ($('#c-moja') as HTMLInputElement).checked
-  const h = Math.floor(alturaActual())
-  const id = `rio-${Math.min(7, h)}`
-  fuente('moja').setData(on && h >= 4 ? { type: 'FeatureCollection', features: [await feature(id)] } : vacio)
-}
-$('#altura').addEventListener('input', actualizarAltura)
-$('#c-moja').addEventListener('change', actualizarMoja)
-$('#c-cotas').addEventListener('change', capasDePestana)
-$('#c-defensa').addEventListener('change', e => map.setLayoutProperty('defensa', 'visibility', (e.target as HTMLInputElement).checked ? 'visible' : 'none'))
-for (const id of ['urbano-1984', 'urbano-hoy']) {
-  $('#c-' + id).addEventListener('change', async e => {
-    fuente(id).setData((e.target as HTMLInputElement).checked ? { type: 'FeatureCollection', features: [await feature(id)] } : vacio)
+  const esc = ESCENARIOS.find(e => Math.abs(e.alturaM - h) < 0.001)
+  $('#escenario-nota').textContent = esc ? `· ${esc.nota}` : ''
+  document.querySelectorAll('[data-esc]').forEach(b => b.classList.toggle('activo', (b as HTMLElement).dataset.esc === esc?.id))
+  if (!sim) return
+  const r = sim.simular(h)
+  refrescar('sim-prof'); refrescar('sim-riesgo')
+  const entero = (v: number) => Math.round(v).toLocaleString('es-AR')
+  const redondo = (v: number) => (v < 100 ? Math.round(v / 10) * 10 : v < 1000 ? Math.round(v / 50) * 50 : Math.round(v / 100) * 100)
+  $('#resultado').innerHTML = `
+    <div><strong>${num(r.km2, 0)} km²</strong><span>bajo el agua, fuera del cauce</span></div>
+    <div><strong>${r.personas < 5 ? 'Casi nadie' : '≈ ' + entero(redondo(r.personas))}</strong><span>personas viven donde llega el agua</span></div>
+    <div><strong>${r.personasProfundo < 5 ? '—' : '≈ ' + entero(redondo(r.personasProfundo))}</strong><span>con más de 1 m de agua</span></div>
+    <div><strong>${r.escuelas.length}</strong><span>escuelas alcanzadas</span></div>
+    <p class="tenue">Río a cota ${num(r.cotaIgn)} m IGN.${r.defensaSuperada ? ' <strong>Pasa el coronamiento de la defensa</strong> (' + num(sim.meta.coronamientoIgn) + ' m).' : r.km2Recinto > 0.05 ? ` Adentro del área defendida: ${num(r.km2Recinto, 1)} km².` : ' La defensa contiene al río.'}
+    ${h >= BARRANQUERAS.evacuacion ? ' Sobre la cota de evacuación de Barranqueras (6,50 m).' : ''}</p>`
+  const puntos = sim.meta.escuelas.puntos
+  const mojadas = new Set(r.escuelas)
+  fuente('escuelas').setData({
+    type: 'FeatureCollection',
+    features: puntos.map(([x, y, nombre], i) => ({ type: 'Feature', properties: { nombre, mojada: mojadas.has(i) }, geometry: { type: 'Point', coordinates: [x, y] } })),
   })
 }
+altura.addEventListener('input', simular)
+document.querySelectorAll('input[name=vista]').forEach(x => x.addEventListener('change', () => { leyenda(); capasDePestana() }))
+leyenda()
+
+cargarSimulacion(BASE + 'datos/').then(s => {
+  sim = s
+  map.addSource('sim-prof', { type: 'canvas', canvas: s.canvasProf, coordinates: s.esquinas, animate: false })
+  map.addSource('sim-riesgo', { type: 'canvas', canvas: s.canvasRiesgo, coordinates: s.esquinasPob, animate: false })
+  map.addLayer({ id: 'sim-prof', type: 'raster', source: 'sim-prof', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, 'urbano-hoy')
+  map.addLayer({ id: 'sim-riesgo', type: 'raster', source: 'sim-riesgo', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, 'urbano-hoy')
+  simular()
+  capasDePestana()
+}).catch(e => { $('#resultado').textContent = 'No se pudo cargar la simulación: ' + e.message })
+
+// Brechas en la defensa
+const brecha = $('#c-brecha') as HTMLInputElement
+function dibujarBrechas() {
+  if (!sim) return
+  fuente('brechas').setData({ type: 'FeatureCollection', features: sim.brechas.map(c => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })) })
+  $('#sin-brechas').hidden = !sim.brechas.length
+}
+brecha.addEventListener('change', () => { map.getCanvas().style.cursor = brecha.checked ? 'crosshair' : '' })
+map.on('click', e => {
+  if (!brecha.checked || !sim) return
+  // Se engancha a la línea de la defensa más cercana, a menos de 400 m del toque
+  const p = e.lngLat, linea = indice.recintos[0].anillo
+  let mejor: [number, number] | null = null, dMin = Infinity
+  for (let i = 1; i < linea.length; i++) {
+    const [ax, ay] = linea[i - 1], [bx, by] = linea[i]
+    const kx = Math.cos((p.lat * Math.PI) / 180)
+    const vx = (bx - ax) * kx, vy = by - ay, wx = (p.lng - ax) * kx, wy = p.lat - ay
+    const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1)))
+    const qx = ax + (bx - ax) * t, qy = ay + (by - ay) * t
+    const d = Math.hypot((p.lng - qx) * kx, p.lat - qy) * 111_000
+    if (d < dMin) { dMin = d; mejor = [qx, qy] }
+  }
+  if (!mejor || dMin > 400) return
+  sim.brechas.push(mejor)
+  dibujarBrechas()
+  simular()
+})
+$('#sin-brechas').addEventListener('click', () => { if (!sim) return; sim.brechas = []; dibujarBrechas(); simular() })
+
+// Validación contra manchas observadas
+const paraComparar = ['obs-2023-11-12', 'obs-2016-01-14', 'obs-1983-06-20', 'obs-2026-10-19']
+$('#comparar').innerHTML = paraComparar.map(id => `<button data-comp="${id}">${capas.get(id)?.titulo ?? id}</button>`).join('')
+document.querySelectorAll<HTMLButtonElement>('[data-comp]').forEach(b => b.addEventListener('click', async () => {
+  if (!sim) return
+  document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('activo', x === b))
+  const c = capas.get(b.dataset.comp!)!
+  sim.brechas = []; dibujarBrechas()
+  altura.value = String(c.alturaM); simular()
+  const f = await feature(c.id, MANCHA)
+  fuente('mancha').setData({ type: 'FeatureCollection', features: [f] })
+  visible('mancha', true); visible('mancha-borde', true)
+  const r = sim.comparar((f.geometry as GeoJSON.MultiPolygon).coordinates)
+  $('#comparacion').innerHTML = `
+    <p>Con el río en ${num(c.alturaM!)} m la simulación cubre <strong>${num(r.simKm2, 0)} km²</strong> y el satélite vio agua en <strong>${num(r.obsKm2, 0)} km²</strong> (en celeste).</p>
+    <p>Del agua observada, la simulación acierta el <strong>${Math.round(r.acierto * 100)} %</strong>. Coincidencia total (intersección sobre unión): <strong>${num(r.iou, 2)}</strong>.</p>
+    <p class="tenue">${c.sensor} · ${c.criterio}${c.vistoPct != null ? ` · el satélite vio el ${c.vistoPct} %` : ''}. Las manchas observadas son un piso: nubes, vegetación sobre el agua y el píxel dejan agua afuera.</p>`
+}))
+$('#validacion').addEventListener('toggle', e => {
+  if (!(e.target as HTMLDetailsElement).open) { fuente('mancha').setData(vacio); document.querySelectorAll('[data-comp]').forEach(x => x.classList.remove('activo')) }
+})
+
+$('#c-defensa').addEventListener('change', e => map.setLayoutProperty('defensa', 'visibility', (e.target as HTMLInputElement).checked ? 'visible' : 'none'))
+$('#c-escuelas').addEventListener('change', capasDePestana)
+$('#c-urbano-hoy').addEventListener('change', async e => {
+  fuente('urbano-hoy').setData((e.target as HTMLInputElement).checked ? { type: 'FeatureCollection', features: [await feature('urbano-hoy')] } : vacio)
+})
 const exag = $('#exag') as HTMLInputElement
 const actualizarExag = () => { $('#exag-txt').textContent = `${exag.value}×`; map.setTerrain({ source: 'relieve', exaggeration: +exag.value }) }
 exag.addEventListener('input', actualizarExag)
@@ -260,5 +340,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-mancha]').forEach(b => b.add
   $('#ver-2026').addEventListener('click', () => { abrir('nino'); linea.elegir(2027) })
 }
 
-// Arranque: el año del récord
+// Arranque: el año del récord en la línea de tiempo, y la simulación en el escenario de 10 años
 linea.elegir(1983)
+abrir('riesgo')

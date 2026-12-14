@@ -13,43 +13,51 @@
   <aside id="panel">
     <header>
       <h1>El Niño y el río</h1>
-      <p class="bajada">120 años del Paraná en el Gran Resistencia, con datos del INA, la NOAA y la APA.</p>
+      <p class="bajada">Riesgo de inundación del Gran Resistencia por crecidas del Paraná, con datos del INA, la NOAA y la APA.</p>
       <nav id="pestanas" role="tablist">
-        <button role="tab" data-p="nino" aria-selected="true">El Niño</button>
-        <button role="tab" data-p="ciudad">La ciudad en 3D</button>
+        <button role="tab" data-p="riesgo" aria-selected="true">Riesgo</button>
+        <button role="tab" data-p="nino" aria-selected="false">El Niño</button>
         <button role="tab" data-p="lluvia">Río o lluvia</button>
         <button role="tab" data-p="hoy">Hoy</button>
         <button role="tab" data-p="fuentes">Fuentes</button>
       </nav>
     </header>
 
-    <section id="p-nino" class="pagina">
+    <section id="p-nino" class="pagina" hidden>
       <p>Cada barra de abajo es el pico del río en un año, de septiembre a agosto. El color dice en qué fase estaba El Niño en los nueve meses previos.</p>
       <div id="resumen-nino" class="destacado"></div>
       <ul id="leyenda-fases" class="leyenda"></ul>
       <div id="anio-elegido"><p class="tenue">Tocá una barra para ver ese año.</p></div>
     </section>
 
-    <section id="p-ciudad" class="pagina" hidden>
+    <section id="p-riesgo" class="pagina" hidden>
+      <p>Simulación de hasta dónde llega el río según su altura en Barranqueras, y a quién alcanza.</p>
+      <div class="botones" id="escenarios"></div>
       <label class="control">
-        <span>Altura del río en Barranqueras: <strong id="altura-txt"></strong></span>
-        <input id="altura" type="range" min="2" max="10" step="0.05" value="6.5" />
+        <span>Altura del río: <strong id="altura-txt"></strong> <span id="escenario-nota" class="tenue"></span></span>
+        <input id="altura" type="range" min="4" max="11.5" step="0.01" value="7.51" />
       </label>
-      <p id="altura-info" class="tenue"></p>
-      <ul class="leyenda">
-        <li><i style="background:#1c64eb"></i>Terreno debajo del nivel del río</li>
-        <li><i style="background:#ffaa3c"></i>Debajo del nivel, pero protegido por la defensa</li>
-        <li><i style="background:#e4572e"></i>Defensa del Gran Resistencia y terraplenes</li>
-      </ul>
-      <p class="aviso">Es una cuenta de cotas: muestra qué terreno queda más bajo que el río, no por dónde entra el agua ni cuánto tarda. No es un mapa de riesgo; la zonificación oficial es de la APA.</p>
+      <div id="resultado" class="cifras"></div>
       <fieldset>
-        <legend>Capas</legend>
-        <label><input type="checkbox" id="c-cotas" checked /> Terreno bajo el nivel del río (cotas APA)</label>
-        <label><input type="checkbox" id="c-moja" /> Dónde se vio agua con el río a esa altura (Landsat 1984–2023)</label>
+        <legend>Defensa</legend>
+        <label><input type="checkbox" id="c-brecha" /> Abrir una brecha: tocá la línea roja en el mapa</label>
+        <button id="sin-brechas" class="chico" hidden>Cerrar las brechas</button>
+      </fieldset>
+      <fieldset>
+        <legend>Ver</legend>
+        <label><input type="radio" name="vista" value="profundidad" checked /> Profundidad del agua</label>
+        <label><input type="radio" name="vista" value="riesgo" /> Riesgo: profundidad y personas</label>
+        <ul id="leyenda-sim" class="leyenda"></ul>
+        <label><input type="checkbox" id="c-escuelas" checked /> Escuelas</label>
         <label><input type="checkbox" id="c-defensa" checked /> Defensa y terraplenes</label>
-        <label><input type="checkbox" id="c-urbano-1984" /> Ciudad construida en 1984–1989</label>
         <label><input type="checkbox" id="c-urbano-hoy" /> Ciudad construida en 2020–2025</label>
       </fieldset>
+      <details id="validacion">
+        <summary>¿Qué tan bien acierta? Comparar con lo que vio el satélite</summary>
+        <div class="botones" id="comparar"></div>
+        <div id="comparacion"></div>
+      </details>
+      <p class="aviso">Es una estimación propia y no la zonificación oficial, que es de la APA. El agua avanza desde el cauce por terreno conectado más bajo que el río; no modela tiempo, caudal, lluvia ni desagües. Terreno: cotas de la APA en la ciudad y relieve SRTM calibrado afuera.</p>
       <label class="control">
         <span>Relieve exagerado: <strong id="exag-txt"></strong></span>
         <input id="exag" type="range" min="1" max="30" step="1" value="10" />
@@ -76,6 +84,9 @@
         <li><strong>Manchas de agua</strong>: Landsat (USGS/NASA) y Sentinel-2 (ESA), procesadas en el proyecto SIG Vial Chaco.</li>
         <li><strong>Cotas del terreno</strong>: plano de cotas del Área Metropolitana del Gran Resistencia, Administración Provincial del Agua (APA). Cero IGN.</li>
         <li><strong>Defensa del Gran Resistencia</strong>: traza aportada al proyecto SIG Vial Chaco.</li>
+        <li><strong>Simulación</strong>: grilla de 30 m con las cotas de la APA donde existen (17 % del recuadro) y SRTM corrido −1,5 m en el resto, calibrado contra seis manchas observadas. Escenarios de recurrencia del estudio de la APA de 1993.</li>
+        <li><strong>Población</strong>: GHSL 2025, Centro Común de Investigación de la Comisión Europea, por hectárea.</li>
+        <li><strong>Escuelas</strong>: IGN, establecimientos educativos.</li>
         <li><strong>Relieve 3D</strong>: Terrain Tiles de Mapzen en AWS (SRTM y otras fuentes).</li>
         <li><strong>Imagen de fondo</strong>: Sentinel-2 del 12/11/2023 en falso color (ESA Copernicus), con el río en 6,94 m: el agua se ve azul oscura y la vegetación verde. Fuera de ella, Esri World Imagery cuando está disponible.</li>
       </ul>

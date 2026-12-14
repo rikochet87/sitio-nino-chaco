@@ -5,6 +5,14 @@ Resistencia y su relación con El Niño, con datos de organismos oficiales.
 
 ## Qué muestra
 
+- **Riesgo**: simulación de inundación por crecida del Paraná. Con el río a una
+  altura dada en Barranqueras (o un escenario de recurrencia de la APA: 2, 10,
+  50 y 100 años), el agua sale del cauce y ocupa el terreno conectado más bajo
+  que ese nivel; la defensa del Gran Resistencia es un muro, y se pueden abrir
+  brechas tocándola. Muestra profundidad, riesgo por hectárea (profundidad más
+  personas del GHSL 2025), personas y escuelas alcanzadas, y se compara contra
+  las manchas que vio el satélite.
+
 - **El Niño**: el pico anual del Paraná en Barranqueras desde 1906, coloreado por
   la fase de El Niño (ONI de la NOAA) en los nueve meses previos. Al elegir un
   año, el mapa muestra el agua que vieron los satélites ese año.
@@ -49,6 +57,18 @@ npm run autonomo -- ../sig-vial-chaco
 
 La grilla de cotas de la APA se guarda como PNG (rojo, byte alto; verde, byte
 bajo) porque hay hostings que no sirven `.gz`.
+
+La simulación usa una grilla de 30 m que arma `scripts/preparar_simulacion.py`
+(numpy y Pillow): cotas de la APA donde existen y SRTM corrido −1,5 m en el resto,
+calibrado contra seis manchas observadas (intersección sobre unión media 0,44).
+
+```bash
+python3 scripts/preparar_simulacion.py ../sig-vial-chaco
+```
+
+Limitaciones: no modela tiempo, caudal, lluvia ni desagües; el SRTM mide la
+superficie con árboles y techos, y viene en metros enteros. Lo que sigue es un
+modelo hidrodinámico 2D (HEC-RAS 2D o LISFLOOD-FP) con el MDE de 5 m del IGN.
 
 Para actualizar el ONI, reemplazar `datos-fuente/oni-cpc.csv` con la columna
 ANOM de oni.ascii.txt en centésimas, separada por comas, desde DJF 1950.
