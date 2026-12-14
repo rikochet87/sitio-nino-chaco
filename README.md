@@ -1,0 +1,53 @@
+# El Niño y el río · Chaco
+
+Sitio web interactivo en 3D sobre el río Paraná, las inundaciones del Gran
+Resistencia y su relación con El Niño, con datos de organismos oficiales.
+
+## Qué muestra
+
+- **El Niño**: el pico anual del Paraná en Barranqueras desde 1906, coloreado por
+  la fase de El Niño (ONI de la NOAA) en los nueve meses previos. Al elegir un
+  año, el mapa muestra el agua que vieron los satélites ese año.
+- **La ciudad en 3D**: un deslizador de altura del río que pinta el terreno que
+  queda debajo de ese nivel, según el plano de cotas de la APA, separando lo que
+  protege la defensa. Se puede sumar dónde se vio agua con el río a esa altura
+  (Landsat 1984–2023) y la ciudad construida en 1984 y hoy.
+- **Río o lluvia**: las dos inundaciones del Gran Resistencia, junio de 1983 y
+  enero de 2019, que caen en lugares distintos.
+- **Hoy**: el Niño 2026-27 y el último dato del río.
+
+Es observación y cuentas de cotas, **no una zonificación de riesgo**; la oficial
+es de la APA.
+
+## Datos
+
+Salen del proyecto [sig-vial-chaco](https://github.com/rikochet87/sig-vial-chaco)
+y se copian a `public/datos` con:
+
+```bash
+npm run datos -- ../sig-vial-chaco
+```
+
+| Dato | Fuente |
+|---|---|
+| Altura diaria del Paraná en Barranqueras, 1906–2026 | INA, Alerta Hidrológico |
+| ONI, 1950–2026 | NOAA CPC (`datos-fuente/oni-cpc.csv`, copiado de oni.ascii.txt) |
+| Manchas de agua 1982–2026 | Landsat y Sentinel-2, procesadas en sig-vial-chaco |
+| Cotas del Gran Resistencia, grilla de 25 m, cero IGN | APA |
+| Defensa y terraplenes | sig-vial-chaco |
+| Relieve 3D | Mapzen Terrain Tiles (AWS), sin clave |
+| Imagen de fondo | Esri World Imagery |
+
+Para actualizar el ONI, reemplazar `datos-fuente/oni-cpc.csv` con la columna
+ANOM de oni.ascii.txt en centésimas, separada por comas, desde DJF 1950.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # tsc + build en dist/
+```
+
+Stack: Vite, TypeScript y MapLibre GL JS. Es un sitio estático: se publica en
+Vercel, Netlify o GitHub Pages (con `BASE=/sitio-nino-chaco/ npm run build`).
