@@ -1,0 +1,77 @@
+:root {
+  --fondo: #0f1720; --panel: rgba(15, 23, 32, 0.92); --texto: #e8edf2; --tenue: #9aa8b6;
+  --acento: #f3a712; --borde: #2a3846; --panel-ancho: 380px; --tiempo-alto: 200px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto); background: var(--fondo);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#mapa { position: absolute; inset: 0 0 var(--tiempo-alto) var(--panel-ancho); }
+
+#panel {
+  position: absolute; top: 0; left: 0; bottom: var(--tiempo-alto); width: var(--panel-ancho);
+  background: var(--panel); border-right: 1px solid var(--borde); overflow-y: auto; padding: 18px 20px 24px;
+  font-size: 15px; line-height: 1.45;
+}
+h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+h2 { margin: 12px 0 4px; font-size: 20px; }
+h3 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.bajada { margin: 4px 0 12px; color: var(--tenue); }
+.tenue { color: var(--tenue); font-size: 13.5px; }
+.aviso { font-size: 13px; color: var(--tenue); border-left: 3px solid var(--acento); padding-left: 10px; }
+a { color: var(--acento); }
+
+#pestanas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+#pestanas button, .botones button {
+  background: transparent; color: var(--texto); border: 1px solid var(--borde); border-radius: 999px;
+  padding: 5px 11px; font: inherit; font-size: 13.5px; cursor: pointer;
+}
+#pestanas button[aria-selected='true'], .botones button.activo { background: var(--acento); color: #111; border-color: var(--acento); }
+.botones { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.botones button:hover, #pestanas button:hover { border-color: var(--acento); }
+button { font: inherit; }
+#hoy button, #ver-2026 { background: var(--acento); color: #111; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+
+.destacado { background: rgba(243, 167, 18, 0.1); border: 1px solid rgba(243, 167, 18, 0.35); border-radius: 8px; padding: 4px 12px; margin: 8px 0; }
+.ficha { border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.ficha p { margin: 4px 0; }
+.leyenda { list-style: none; padding: 0; margin: 8px 0; font-size: 13.5px; }
+.leyenda li { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.leyenda i, h3 i, .punto { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.punto { margin-right: 6px; vertical-align: -1px; }
+.fuentes { padding-left: 18px; font-size: 14px; }
+.fuentes li { margin-bottom: 6px; }
+
+.control { display: block; margin: 10px 0; }
+.control span { display: block; margin-bottom: 4px; }
+input[type='range'] { width: 100%; accent-color: var(--acento); }
+fieldset { border: 1px solid var(--borde); border-radius: 8px; margin: 12px 0; padding: 8px 12px; }
+fieldset label { display: block; font-size: 14px; margin: 4px 0; }
+legend { color: var(--tenue); font-size: 13px; padding: 0 4px; }
+
+#tiempo { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tiempo-alto); background: var(--fondo); border-top: 1px solid var(--borde); padding: 4px 12px; }
+#grafico, #grafico svg { width: 100%; height: 100%; }
+.grilla { stroke: #263340; }
+.umbral { stroke: var(--acento); stroke-dasharray: 4 4; }
+.eje { fill: var(--tenue); font-size: 11px; }
+.umbral-texto { fill: var(--acento); }
+.barra { cursor: pointer; outline: none; }
+.barra:hover, .barra:focus { opacity: 0.75; }
+.barra.incompleto { opacity: 0.45; }
+.barra.elegida { stroke: #fff; stroke-width: 1.5; }
+
+@media (max-width: 760px) {
+  :root { --panel-ancho: 0px; --tiempo-alto: 140px; }
+  #mapa { inset: 0 0 calc(var(--tiempo-alto) + 45vh) 0; }
+  #panel { top: auto; width: 100%; height: 45vh; bottom: var(--tiempo-alto); border-right: 0; border-top: 1px solid var(--borde); }
+}
+
+.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.cifras div { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
+.cifras strong { display: block; font-size: 21px; line-height: 1.15; }
+.cifras span { color: var(--tenue); font-size: 13px; }
+.cifras p { grid-column: 1 / -1; margin: 2px 0 0; }
+.chico { margin-top: 6px; background: transparent; color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+details { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+summary { cursor: pointer; font-size: 14px; }
+#escenarios button { font-size: 13px; }
